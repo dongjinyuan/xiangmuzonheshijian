@@ -1,0 +1,234 @@
+/* 页面基础样式、登录、工作台、单据表格与弹窗 */
+*{box-sizing:border-box}
+
+:root{font:14px "Microsoft YaHei",sans-serif;color:#1b304b;background:#f2f5fa}
+
+body,h2,h3{margin:0}
+button,input,select{font:inherit;border-radius:6px;color:inherit;padding:9px 14px;border:1px solid #dce4ef;background:white}
+
+button,select{cursor:pointer}
+button:hover{color:#1767de;background:#edf5ff}
+button:focus-visible,input:focus,select:focus{outline:2px solid #76acf6}
+
+.primary{background:#1767df;color:white;border-color:#1767df}
+.primary:hover{background:#1057be;color:white}
+
+header,strong,.row,aside button,.split,header div,.filters{display:flex;align-items:center}
+
+header,.row,.split{justify-content:space-between}
+
+header{position:sticky;top:0;z-index:1;height:68px;padding:0 28px;background:linear-gradient(105deg,#16569c,#2587c9);color:white}
+
+strong{font-size:22px;gap:12px}
+strong span{font-size:17px;font-weight:500;border-left:1px solid #ffffff55;padding-left:14px}
+
+i,b{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#81c6e8;color:white}
+
+b{margin-right:9px;border-radius:50%;width:30px;height:30px;font-weight:400}
+
+header button,aside button,td button,p button{background:transparent;border:0;padding:6px}
+
+aside{position:fixed;top:68px;bottom:0;background:white;width:190px;border-right:1px solid #e7edf6;padding:23px 12px}
+
+aside button{gap:14px;width:100%;padding:14px 20px;margin-bottom:7px;color:#526481}
+
+.on,td button,p button{color:#1465d6}
+.on{font-weight:bold;background:#eaf3ff}
+
+article{margin-left:190px;padding:22px 26px;max-width:1800px}
+
+.row{gap:10px;flex-wrap:wrap;margin-bottom:18px}
+
+h2{font-size:21px}
+h3{font-size:16px}
+
+.cards,.charts{display:grid;gap:16px;margin-bottom:16px;grid-template-columns:repeat(4,1fr)}
+
+.charts{grid-template-columns:1.55fr 1fr}
+
+.panel{min-width:0;background:white;padding:20px 22px;border:1px solid #e7edf6;box-shadow:0 3px 12px #244e8505;border-radius:11px}
+
+.cards button{text-align:left;color:#63748b}
+.cards i{float:right;background:#e8f2ff;color:#2873df}
+
+.cards button:nth-child(2) i{background:#e9f9f6;color:#16a18b}
+.cards button:nth-child(3) i{background:#fff6e4;color:#db9220}
+
+.cards button:last-child i,.r2{color:#d64250;background:#fff0f1}
+
+em{display:block;font:600 clamp(20px,1.8vw,30px) Arial;margin-top:14px;color:#172e50;overflow-wrap:anywhere}
+
+.cards button:last-child em,#err{color:#dc4553}
+
+.bars{height:162px;display:flex;align-items:end;justify-content:space-around;background:repeating-linear-gradient(0deg,transparent 0 36px,#edf2f9 36px 37px)}
+
+.bars>div{text-align:center;width:14%}
+.bars>div>div{width:36%;margin:6px auto;background:#4389ef;border-radius:4px 4px 0 0;overflow:hidden}
+.bars>div>div>div{background:#efaa36}
+
+small,p{color:#657895}
+p{line-height:1.8;overflow-wrap:anywhere}
+
+.split{justify-content:space-around;gap:12px;margin-top:24px}
+
+.ring,.ring div{display:grid;place-content:center;border-radius:100%;text-align:center;width:146px;height:146px}
+
+.ring div{background:white;width:112px;height:112px;font:bold 26px Arial}
+
+.ring small{font:13px "Microsoft YaHei";margin-top:6px}
+
+.filters{gap:8px;flex-wrap:wrap}
+.filters input{width:245px}
+
+#table{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:13px}
+
+th,td{padding:12px 10px;border-bottom:1px solid #edf1f7}
+th{background:#f6f8fc;color:#62728b;font-weight:500}
+
+td:nth-child(3){max-width:200px;overflow:hidden;text-overflow:ellipsis}
+tr:hover{background:#f8fbff}
+
+mark{padding:5px 9px;border-radius:5px;font-size:13px}
+.r0{background:#e5f8f2;color:#06765e}
+.r1{background:#fff6e2;color:#98600a}
+
+label{display:block;margin:20px 0}
+label input,label select{display:block;width:100%;margin-top:8px;padding:12px}
+
+dialog{border:0;border-radius:14px;padding:30px;width:min(500px,94vw);color:inherit;overflow-wrap:anywhere}
+dialog::backdrop{background:#0a204966}
+dialog h3{margin-top:24px}
+
+hr{border:0;border-top:1px solid #e5eaf3}
+output{position:fixed;bottom:8%;left:50%;transform:translateX(-50%);background:#153158;color:white;padding:12px 20px;border-radius:7px}
+
+@media(max-width:1100px){.cards{grid-template-columns:repeat(2,1fr)}
+.charts{grid-template-columns:1fr}
+aside{position:static;display:flex;width:100%;overflow:auto;padding:8px}
+aside button{width:auto;white-space:nowrap;margin:0;padding:10px}
+article{margin:0;padding:14px}
+}
+
+@media(max-width:650px){header{padding:0 10px;font-size:12px}
+header span,header b,aside svg,.cards i{display:none}
+.panel{padding:14px}
+.cards{gap:8px}
+.filters input{width:100%}
+.split{flex-wrap:wrap}
+}
+
+
+.login{
+  min-height:100vh;min-height:100dvh;display:flex;justify-content:flex-end;
+  background:#7eb6eb url('/images/sky.png') center center/cover no-repeat;
+  color:#fff;
+}
+
+.login-rail{
+  width:clamp(345px,26.6vw,520px);padding:28px 0;
+  background:rgba(0,0,0,.2);
+  display:flex;justify-content:center;align-items:center;
+  border-left:1px solid #ffffff30;
+}
+
+.login form{width:79%;padding-bottom:9vh;text-align:center}
+
+.portrait{
+  width:clamp(88px,6.75vw,132px);aspect-ratio:1;margin:0 auto;
+  border-radius:50%;background:#8ccded;display:grid;place-items:center;
+  box-shadow:0 2px 4px #0a31551c;
+}
+
+.login svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+
+.portrait svg{width:50%;stroke-width:1.45}
+
+.login h1,.login summary,.login p{color:white;text-shadow:0 1px 4px #0c2549a8}
+
+.login h1{font-weight:400;font-size:clamp(15px,1vw,19px);margin:clamp(24px,5vh,54px) 0 12px}
+
+.login label{display:block;position:relative;margin:0 0 clamp(12px,1.6vh,18px)}
+
+.login label svg{position:absolute;left:5%;top:50%;transform:translateY(-50%);width:10%;max-width:32px;color:#4899d4;pointer-events:none}
+
+.login select,.login input,.sign-in{
+  margin:0;width:100%;border:0;border-radius:100px;height:clamp(48px,3.45vw,68px);
+  font:inherit;font-size:clamp(15px,.99vw,19px);
+}
+
+.login select,.login input{padding:0 16%;background:#ffffffcb;color:#28486b}
+
+.login select{appearance:none}
+
+.login label:has(select)::after{content:'';position:absolute;right:8%;top:41%;width:8px;height:8px;border:solid #4986bb;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
+
+.login input::placeholder{color:#667d97}
+
+.login select:focus,.login input:focus{background:#fff;outline:3px solid #9edaff}
+
+.sign-in{background:#38c64e;color:white;font-size:clamp(21px,1.55vw,30px);letter-spacing:.3em;text-indent:.3em;margin-top:clamp(12px,2.3vh,24px);padding:0}
+
+.sign-in:hover{background:#23b942;color:white}
+
+.sign-in:disabled{opacity:.7;cursor:wait}
+
+.login details{position:relative;text-align:left;margin-top:clamp(28px,6.5vh,68px)}
+
+.login summary{cursor:pointer;display:inline-block;font-size:15px}
+
+.login summary:hover{text-decoration:underline}
+
+.login details p{position:absolute;top:100%;margin:6px 0;background:#173953d9;padding:10px 14px;border-radius:6px;font-size:13px}
+
+@media(max-aspect-ratio: 9/5){.login{background-position:88% center}
+}
+
+@media(max-width:760px){
+  .login{background-position:66% center;flex-direction:column;justify-content:flex-end;padding-top:32vh}
+
+  .login-rail{width:100%;background:#193c63a6;border:0}
+
+  .login form{max-width:360px;padding:0}
+
+  .portrait{width:68px}
+
+  .login h1{margin:14px 0}
+
+  .login details{margin-top:18px}
+
+  .login details p{position:static}
+
+}
+
+@media(max-height:660px){.login details p{position:static}
+.login form{padding:0}
+.login h1,.login details{margin-top:16px}
+.portrait{width:66px}
+}
+
+
+/* 各角色待办入口和单据操作时间线 */
+.tasks{margin-bottom:18px;gap:12px}
+.tasks h3{margin-bottom:8px}
+.timeline{border-left:2px solid #dbe7fa;padding-left:16px;margin-bottom:24px}
+.timeline strong{color:#1a589a;font-size:14px}
+.timeline small{display:inline-block;margin:4px 0}
+#mode{margin:0 0 18px;font-size:14px}
+#err{color:#b63839}
+/* 独立审核工作区，窄屏按原件、意见顺序纵向排列 */
+.deskbar{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-bottom:18px}
+.deskbar label{margin:0;flex:1;min-width:0}
+.deskbar select,.deskgrid select{max-width:100%}
+.deskgrid{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start;line-height:1.7;overflow-wrap:anywhere}
+.deskgrid pre{white-space:pre-wrap;font:inherit;max-height:360px;overflow:auto;background:#f6f9fc;border-radius:8px;padding:12px}
+.deskgrid summary{cursor:pointer;color:#2366a9;margin-top:16px}
+#paper img,#paper embed{width:100%;max-height:68vh;object-fit:contain;background:#edf2f8}
+#paper embed{height:60vh}
+#provider{width:100%;margin-top:12px}
+#scope input{display:inline;width:auto}
+.scorebox,.advice{border-left:3px solid #2870c6;background:#f1f7ff;padding:14px;margin:18px 0}
+.advice{background:white;border-color:#16ac90}
+button:disabled{opacity:.55;cursor:not-allowed}
+#feedback{color:#925419}
+@media(max-width:1000px){.deskgrid{grid-template-columns:1fr}.deskbar{display:block}}

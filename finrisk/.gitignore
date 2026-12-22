@@ -1,0 +1,6 @@
+
+# 本机 IDEA 运行参数含开发口令，不提交到版本库
+.run/Finrisk-MySQL.run.xml
+.run/Finrisk-Check.run.xml
+target/
+build/

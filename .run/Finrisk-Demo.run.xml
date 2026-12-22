@@ -1,0 +1,8 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Finrisk Demo" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="cn.fin.Application" />
+    <module name="finrisk" />
+    <option name="PROGRAM_PARAMETERS" value="--spring.profiles.active=demo --open-browser=true" />
+    <method v="2"><option name="Make" enabled="true" /></method>
+  </configuration>
+</component>
