@@ -78,12 +78,12 @@ function detail(id) {
     }
     showForm(`<h2>BX${id} · ${displayState(c)}</h2>
         <h3>${esc(c.vendor)}　¥ ${money(c.amount)}</h3>
-        <p>${data.names[c.owner]} · ${esc(c.category)} · 发票 ${esc(c.invoice)}</p>
+        <p>${esc(data.names[c.owner])} · ${esc(c.category)} · 发票 ${esc(c.invoice)}</p>
         <p>事由　${esc(c.purpose)}</p>
         <mark class="r${band(c)}">${levels[band(c)]} · ${c.score} 分</mark>
         <p>${esc(c.evidence)}</p><div id="attachments">正在读取发票…</div><hr><h3>处理记录</h3>
         <div class="timeline">${data.events.filter(e => e.id === id).reverse().map(e =>
-            `<p><strong>${data.names[e.actor]} · ${esc(e.action)}</strong><small>${e.time}</small><br>${esc(e.opinion)}</p>`
+            `<p><strong>${esc(data.names[e.actor])} · ${esc(e.action)}</strong><small>${e.time}</small><br>${esc(e.opinion)}</p>`
         ).join('')}</div>${controls}`,op,id);
     showAttachments(c, $('#attachments'));
     if ($('#editClaim')) $('#editClaim').onclick = () => openForm(c);

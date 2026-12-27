@@ -37,6 +37,8 @@ public class MySqlWorkflowSmoke {
     }
 
     public static void main(String[] args) throws Exception {
+        // 本次测试使用独立的缓存前缀，避免修改实际用户的草稿。
+        System.setProperty("finrisk.testRun", UUID.randomUUID().toString());
         // ctx 应用上下文，jdbc 数据库查询，tx 事务，before 原有行数。
         try (var ctx =
                 (ServletWebServerApplicationContext)
@@ -76,10 +78,13 @@ public class MySqlWorkflowSmoke {
                             Integer.class)
                     != 2) throw new IllegalStateException("需要两张 InnoDB 表");
             String counts =
-                    "SELECT (SELECT COUNT(*) FROM claims) AS c,(SELECT COUNT(*) FROM events) AS e";
+                    "SELECT (SELECT COUNT(*) FROM claims) AS c,(SELECT COUNT(*) FROM events) AS e,"
+                    + " (SELECT COUNT(*) FROM fin_account) AS accounts, (SELECT COUNT(*) FROM fin_department) AS depts,"
+                    + " (SELECT COUNT(*) FROM fin_role_request) AS applications";
             var before = jdbc.queryForMap(counts);
             tx.executeWithoutResult(status -> {
                 status.setRollbackOnly();
+                AccountChecks.mysql(service,tokens.get("admin"));
                 String number = UUID.randomUUID().toString();
                 String[] form = {
                     "invoice",
@@ -146,6 +151,7 @@ public class MySqlWorkflowSmoke {
             });
             if (!before.equals(jdbc.queryForMap(counts))) throw new AssertionError("回滚后数量不一致");
             System.out.println("PASS rollback " + before);
+            for (String token : tokens.values()) SpringSmoke.post("logout", token, "", "{}");
         }
     }
 }

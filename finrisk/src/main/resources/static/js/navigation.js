@@ -13,7 +13,7 @@ function render(i) {
     const { claims: cs, user, names, events, limits, demo } = data;
     const nav = ['工作台', user === 'staff' ? '我的报销' : '报销台账', '风险预警', '审计日志', '评分规则', '我的待办 · ' + cs.filter(actionable).length];
     if (user !== 'staff') nav.push('智能审核');
-    app.innerHTML = `<header>${logo}<div>${demo ? '离线演示　' : ''}<b>${names[user][0]}</b> ${names[user]} · ${roles[user]}　<button id="exit">退出</button></div></header>
+    app.innerHTML = `<header>${logo}<div>${demo ? '离线演示　' : ''}<b>${esc(names[user][0])}</b> ${esc(names[user])} · ${roles[user]}　<button id="exit">退出</button></div></header>
  <aside>${nav.map((n, k) => `<button class="${k === i ? 'on' : ''}">${icon(k === 6 ? 2 : k === 5 ? 1 : k)}${n}</button>`).join('')}</aside>
  <article><div class="row"><h2>${nav[i]}</h2>
         <div><button id="refresh">刷新</button> ${user === 'staff' ? '<button class="primary" id="new">＋ 新建报销</button>' : ''}</div></div><div id="content"></div></article>`;

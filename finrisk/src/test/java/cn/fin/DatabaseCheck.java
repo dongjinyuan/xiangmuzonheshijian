@@ -29,7 +29,7 @@ public class DatabaseCheck {
                 System.getenv()
                         .getOrDefault(
                                 "DB_URL",
-                                "jdbc:mysql://127.0.0.1:3306/finrisk?useSSL=false&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&connectTimeout=3000");
+                                "jdbc:mysql://127.0.0.1:3306/finrisk?sslMode=PREFERRED&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&connectTimeout=3000");
         String user = System.getenv().getOrDefault("DB_USER", "finrisk");
         try (var connection = DriverManager.getConnection(url, user, password);
                 var query = connection.createStatement();

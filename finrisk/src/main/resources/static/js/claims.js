@@ -20,7 +20,7 @@ function table() {
     $('#table').innerHTML = `<table><thead><tr>${['报销单号', '申请人', '收款商户', '费用类别', '金额（元）', '风险评分', '状态', '提交时间', '操作'].map(h => '<th>' + h + '</th>').join('')}</tr>
         </thead>
         <tbody>${rows.map(c => `<tr><td>BX${c.id}</td>
-        <td>${data.names[c.owner]}</td>
+        <td>${esc(data.names[c.owner])}</td>
         <td>${esc(c.vendor)}</td>
         <td>${c.category}</td>
         <td>${money(c.amount)}</td>

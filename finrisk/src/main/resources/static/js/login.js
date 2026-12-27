@@ -21,7 +21,7 @@ function login() {
         mode.textContent = demo ? '演示模式 · 重启后数据重置' : 'MySQL 模式 · 数据持久保存';
         role.onchange = () => {
             help.textContent = demo ? '演示密码为 demo123。' :
-                '在 IDEA 的 Finrisk MySQL 运行配置中查看 ' + role.value.toUpperCase() +
+                '首次登录的初始口令对应运行配置中的 ' + role.value.toUpperCase() +
                 '_PASSWORD。数据库密码和演示密码不能用于此处。';
         };
         role.onchange();

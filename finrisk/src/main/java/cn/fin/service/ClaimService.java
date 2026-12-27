@@ -11,42 +11,20 @@ import java.util.*;
 
 public class ClaimService {
 
-    // user 用户账号，expiry 会话到期时间。
-    record Session(String user, Instant expiry) {}
-
-    // sessions 登录令牌与会话表，db 存储实现，demo 演示开关。
-    final Map<String, Session> sessions = new HashMap<>();
+    // cache 保存两小时登录态，MySQL 和 Demo 分开命名。
+    public final ProcessCache cache;
     final Store db;
     final boolean demo;
-    // passwords 角色口令表，names 账号对应的中文姓名。
-    final Map<String, String> passwords;
-    static final Map<String, String> names =
-            Map.of("staff", "林晓", "audit", "周宁", "admin", "系统管理员", "chen", "陈宇", "wu", "吴桐");
+    public final AccountService accounts;
 
-    public ClaimService(Store db, boolean demo) {
+    public ClaimService(Store db, boolean demo, AccountService accounts) {
         this.db = db;
         this.demo = demo;
-        passwords =
-                Map.of(
-                        "staff",
-                        password("STAFF"),
-                        "audit",
-                        password("AUDIT"),
-                        "admin",
-                        password("ADMIN"));
+        this.accounts = accounts;
+        this.cache = new ProcessCache(demo);
     }
 
-    // role 角色标识，p 从环境变量读取的密码。
-    String password(String role) {
-        if (demo) {
-            return "demo123";
-        }
-        String p = System.getenv(role + "_PASSWORD");
-        if (p == null || p.length() < 8) {
-            throw new IllegalStateException("请设置至少 8 位的登录密码变量 " + role + "_PASSWORD");
-        }
-        return p;
-    }
+    public boolean isDemo() { return demo; }
 
     // ok 校验结果，msg 失败提示。
     static void check(boolean ok, String msg) {
@@ -70,47 +48,44 @@ public class ClaimService {
     }
 
     // 校验会话与单据归属。审核入口只对财务和审计开放。
-    public synchronized String actor(String token, boolean reviewer) {
-        Session session = sessions.get(token);
-        check(session != null && session.expiry().isAfter(Instant.now()), "请重新登录");
-        check(!reviewer || !session.user().equals("staff"), "仅财务和审计可使用审核中心");
-        return session.user();
+    public synchronized AccountService.Person actor(String token, boolean reviewer) {
+        var user = accounts.current(cache.user(token));
+        check(!reviewer || !user.staff(), "仅财务和审计可使用审核中心");
+        return user;
     }
 
     public synchronized Claim accessible(String token, int id) {
-        String user = actor(token, false);
+        var user = actor(token, false);
         Claim c = find(id);
-        check(!user.equals("staff") || user.equals(c.owner()), "无权查看该单据");
+        check(!user.staff() || user.id().equals(c.owner()), "无权查看该单据");
         return c;
     }
 
     // op 操作名，token 会话令牌，p 表单，s 待检查的会话。单实例内串行分配单号。
     public synchronized Object call(String op, String token, Map<String, String> p) {
-        sessions.values().removeIf(s -> s.expiry.isBefore(Instant.now()));
+
         // 登录页只需要运行模式，不向浏览器发送密码。
-        if (op.equals("mode")) return Map.of("demo", demo);
+        if (op.equals("mode"))
+            return Map.of("demo", demo, "cache", cache.memory ? "memory" : "redis");
         if (op.equals("login")) {
-            String user = field(p, "user", 20);
-            check(
-                    passwords.containsKey(user) && passwords.get(user).equals(p.get("password")),
-                    demo ? "演示模式密码错误，请核对登录帮助" : "角色或密码错误，请使用 MySQL 模式下该角色的网页登录密码");
             // key 随机令牌，有效期两小时。
             String key = UUID.randomUUID().toString();
-            sessions.put(key, new Session(user, Instant.now().plusSeconds(7200)));
+            cache.login(key, accounts.login(field(p,"user",32),p.get("password")));
             return Map.of("token", key);
         }
-        check(sessions.containsKey(token), "请重新登录");
+
         // u 当前账号，now 操作时间，amount 金额文本，校验后转十进制。
-        String u = sessions.get(token).user;
+        var me = actor(token, false);
+        String u = me.id(), role = me.role();
         LocalDateTime now = LocalDateTime.now();
         int savedId = 0; // 本次提交的单号，供事务内关联附件使用。
         switch (op) {
             case "logout" -> {
-                sessions.remove(token);
+                cache.logout(token);
                 return Map.of();
             }
             case "submit", "resubmit" -> {
-                check(u.equals("staff"), "仅员工可提交");
+                check(me.staff(), "仅员工可提交");
                 String amount = field(p, "amount", 12);
                 check(amount.matches("[0-9]{1,9}([.][0-9]{1,2})?"), "金额最多两位小数");
                 // previous 是本人已驳回或已撤回的原单，重提时沿用原单号。
@@ -131,32 +106,39 @@ public class ClaimService {
                                 now);
             }
             case "review" -> {
-                check(u.equals("audit"), "仅复核员可处理");
-                review(
+                check(role.equals("audit"), "仅复核员可处理");
+                review(u,
                         Integer.parseInt(field(p, "id", 9)),
                         field(p, "state", 10),
                         field(p, "opinion", 160),
                         now);
             }
             case "withdraw", "confirm", "pay", "archive" ->
-                    advance(op, u, find(Integer.parseInt(field(p, "id", 9))), p, now);
+                    advance(op, u, role, find(Integer.parseInt(field(p, "id", 9))), p, now);
             case "list" -> {}
             default -> throw new IllegalArgumentException("未知操作");
         }
         // rows 可见单据，ids 可见单号集合，c 单据，e 日志。日志沿用单据权限。
         var rows =
                 db.claims().stream()
-                        .filter(c -> !u.equals("staff") || u.equals(c.owner()))
+                        .filter(c -> !me.staff() || u.equals(c.owner()))
                         .toList();
         var ids = new HashSet<Integer>();
         rows.forEach(c -> ids.add(c.id()));
+        var visible = db.events().stream().filter(e -> ids.contains(e.id())).toList();
+        var people = new HashSet<String>();
+        people.add(u);
+        rows.forEach(c -> people.add(c.owner()));
+        visible.forEach(e -> people.add(e.actor()));
         return Map.of(
+                "role", role,
+                "profile", me,
                 "user",
                 u,
                 "savedId",
                 savedId,
                 "names",
-                names,
+                accounts.names(people),
                 "limits",
                 Risk.LIMIT,
                 "demo",
@@ -164,7 +146,7 @@ public class ClaimService {
                 "claims",
                 rows,
                 "events",
-                db.events().stream().filter(e -> ids.contains(e.id())).toList());
+                visible);
     }
 
     // u 申请人，vendor 商户，category 类别，invoice 票号，amount 金额，purpose 事由，time 提交时间。
@@ -245,32 +227,36 @@ public class ClaimService {
     }
 
     // state 财务意见，note 说明，time 处理时间。高风险通过后需独立复审。
-    public void review(int id, String state, String note, LocalDateTime time) {
+    public void review(String reviewer, int id, String state, String note, LocalDateTime time) {
         Claim c = find(id);
+        check(!reviewer.equals(c.owner()), "不能审核自己的单据");
         check(c.state().equals("待复核"), "单据已处理，请刷新");
         check(Set.of("已通过", "已驳回").contains(state), "无效结论");
         if (state.equals("已通过") && c.score() >= 70) state = "待复审";
-        change(c, "audit", state, note, time);
+        change(c, reviewer, state, note, time);
     }
 
     // op 工作流操作，user 当前角色，p 表单，now 操作时间。所有权限和前置状态均在服务端验证。
     private void advance(
-            String op, String user, Claim c, Map<String, String> p, LocalDateTime now) {
+            String op, String user, String role, Claim c, Map<String, String> p, LocalDateTime now) {
+        check(op.equals("withdraw") || !user.equals(c.owner()),"不能经办自己的单据");
         switch (op) {
             case "withdraw" -> {
                 check(
-                        user.equals("staff") && c.owner().equals(user) && c.state().equals("待复核"),
+                        role.equals("staff") && c.owner().equals(user) && c.state().equals("待复核"),
                         "仅申请人可在财务复核前撤回");
                 change(c, user, "已撤回", "申请人撤回，允许修改重提", now);
             }
             case "confirm" -> {
-                check(user.equals("admin") && c.state().equals("待复审"), "仅审计管理员可处理待复审单据");
+                check(role.equals("admin") && c.state().equals("待复审"), "仅审计管理员可处理待复审单据");
+                check(db.events().stream().noneMatch(e -> e.id()==c.id() && e.actor().equals(user)
+                        && e.action().equals("待复审")), "初审人与复审人须不同");
                 String decision = field(p, "state", 10); // decision 复审结论
                 check(Set.of("已通过", "已驳回").contains(decision), "无效复审结论");
                 change(c, user, decision, field(p, "opinion", 160), now);
             }
             case "pay" -> {
-                check(user.equals("audit") && c.state().equals("已通过"), "仅财务可登记已通过且未付款的单据");
+                check(role.equals("audit") && c.state().equals("已通过"), "仅财务可登记已通过且未付款的单据");
                 // ref 外部付款凭证编号。本系统仅做登记，不发送支付请求。
                 String ref = field(p, "reference", 40).toUpperCase(Locale.ROOT);
                 check(ref.matches("[A-Z0-9-]{4,40}"), "凭证号需为 4 至 40 位字母、数字或短横线");
@@ -290,7 +276,7 @@ public class ClaimService {
                 change(c, user, "已付款", "付款凭证 " + ref, now);
             }
             case "archive" -> {
-                check(user.equals("admin") && c.state().equals("已付款"), "仅审计管理员可归档已付款单据");
+                check(role.equals("admin") && c.state().equals("已付款"), "仅审计管理员可归档已付款单据");
                 change(c, user, "已归档", field(p, "opinion", 160), now);
             }
             default -> throw new IllegalArgumentException("未知操作");

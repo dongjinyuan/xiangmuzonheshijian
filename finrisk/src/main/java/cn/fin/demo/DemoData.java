@@ -36,7 +36,8 @@ public final class DemoData {
     public static ClaimService seed() {
         // memory 内存仓库，service 演示业务服务。
         var memory = new Memory();
-        var service = new ClaimService(memory, true);
+        var accounts = cn.fin.service.AccountService.demo();
+        var service = new ClaimService(memory, true, accounts);
         // categories 分类，vendors 商户，notes 事由，counts 每天单据数。
         String[] categories = {"差旅交通", "办公采购", "技术服务", "业务招待"};
         String[] vendors = {"江扬商旅", "文汇办公用品", "云帆信息技术", "运河会议中心"};
@@ -54,7 +55,7 @@ public final class DemoData {
                                 ? Risk.LIMIT.get(categories[k]) + 500
                                 : n % 5 == 0 ? Risk.LIMIT.get(categories[k]) : 320 + 27 * n;
                 service.submit(
-                        List.of("staff", "chen", "wu").get(n % 3),
+                        accounts.idOf(List.of("staff", "chen", "wu").get(n % 3)),
                         vendors[k],
                         categories[k],
                         "FP" + (202600 + n - (n == 37 ? 1 : 0)),
@@ -63,7 +64,7 @@ public final class DemoData {
                         t);
                 if (n < 27) {
                     boolean reject = memory.claims().get(0).score() >= 70;
-                    service.review(
+                    service.review(accounts.idOf("audit"),
                             1001 + n,
                             reject ? "已驳回" : "已通过",
                             reject ? "请补充超标说明" : "已核对原始凭证",

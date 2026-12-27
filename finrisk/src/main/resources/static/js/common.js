@@ -34,6 +34,11 @@ async function api(op, p = {}) {
         }
         throw Error(d.error);
     }
+    // 旧版页面把 user 当角色。仅在旧版显示层做转换，数据库编号仍是操作人和申请人主键。
+    if (d.profile && d.names) {
+        d.names[d.role] = d.profile.name;
+        d.user = d.role;
+    }
     return d;
 }
 // 统一处理按钮和表单异常，弹窗内的错误显示在当前表单下方。

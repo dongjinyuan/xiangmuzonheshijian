@@ -49,8 +49,11 @@ public class Application {
         if (System.getenv("DB_PASSWORD") == null || System.getenv("DB_PASSWORD").isBlank()) {
             throw new IllegalStateException("请在 IDEA 运行配置中填写 DB_PASSWORD");
         }
+        // 启动时显示实际服务器版本和端口，避免把 JDBC 驱动版本当成数据库版本。
+        System.out.println(jdbc.queryForObject("SELECT CONCAT('Finrisk MySQL ', VERSION(), ' @ ', @@port, ' / ', DATABASE())", String.class));
         jdbc.queryForList("SELECT id,owner_id,vendor,category,invoice,amount,purpose,created,score,evidence,state FROM claims LIMIT 0");
         jdbc.queryForList("SELECT seq,claim_id,actor,action_name,opinion,occurred FROM events LIMIT 0");
-        return new ClaimService(new MysqlStore(jdbc, tx), false);
+        return new ClaimService(new MysqlStore(jdbc, tx), false,
+                new cn.fin.service.AccountService(jdbc, tx, false));
     }
 }

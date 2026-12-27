@@ -4,3 +4,25 @@
 .run/Finrisk-Check.run.xml
 target/
 build/
+
+frontend/node_modules/
+frontend/dist/
+.idea/
+
+# 本机凭据、数据和服务迁移文件
+.env
+.env.*
+!.env.example
+.run/*
+!.run/Finrisk-Demo.run.xml
+*.pem
+*.key
+*.p12
+*.jks
+*.log
+*.sql.gz
+*.bak
+*.orig
+backup-*/
+uploads/
+tools/Switch-MySQL8.ps1

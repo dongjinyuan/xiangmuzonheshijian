@@ -29,16 +29,40 @@ public class SpringSmoke {
         return body;
     }
 
+    static String jsonPost(String path, String token, String body) throws Exception {
+        var req =
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/" + path))
+                        .header("X-Session", token)
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(body))
+                        .build();
+        return client.send(req, HttpResponse.BodyHandlers.ofString()).body();
+    }
+
+    static String draft(String token, String method, String body) throws Exception {
+        var request =
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/drafts/0"))
+                        .header("X-Session", token)
+                        .header("Content-Type", "application/json")
+                        .method(method, HttpRequest.BodyPublishers.ofString(body))
+                        .build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString()).body();
+    }
+
     static String login(String role) throws Exception {
-        var m =
-                Pattern.compile("[a-f0-9-]{36}")
-                        .matcher(post("login", "", "user=" + role + "&password=demo123", "token"));
+        String payload =
+                new com.fasterxml.jackson.databind.ObjectMapper()
+                        .writeValueAsString(Map.of("user", role, "password", "demo123"));
+        var m = Pattern.compile("[a-f0-9-]{36}").matcher(jsonPost("sessions", "", payload));
         if (!m.find()) throw new AssertionError();
         return m.group();
     }
 
     public static void main(String[] args) {
+        // 本次测试使用独立的缓存前缀，避免修改实际用户的草稿。
+        System.setProperty("finrisk.testRun", UUID.randomUUID().toString());
         try {
+            cn.fin.service.ModelContractChecks.run();
             var ctx =
                     org.springframework.boot.SpringApplication.run(
                             Application.class, "--spring.profiles.active=demo", "--server.port=0");
@@ -51,6 +75,7 @@ public class SpringSmoke {
             for (String path :
                     List.of(
                             "/",
+                            "/ui/index.html",
                             "/js/common.js",
                             "/js/login.js",
                             "/js/rules.js",
@@ -90,8 +115,23 @@ public class SpringSmoke {
             System.out.println("PASS /images/sky.png");
             post("login", "", "user=audit&password=x", "错误");
             String employee = login("staff"), audit = login("audit"), admin = login("admin");
+            String jsonDraft = "{\"vendor\":\"DraftShop\",\"revision\":\"\"}";
+            String version =
+                    new com.fasterxml.jackson.databind.ObjectMapper()
+                            .readTree(draft(employee, "PUT", jsonDraft))
+                            .path("revision")
+                            .asText();
+            if (version.isEmpty()
+                    || !draft(employee, "GET", "").contains("DraftShop")
+                    || !draft(employee, "PUT", jsonDraft).contains("error")
+                    || !draft(audit, "GET", "").contains("error"))
+                throw new AssertionError("草稿版本或权限错误");
+            System.out.println("PASS draft save, restore, stale write, ownership");
+            AccountChecks.demo(admin, audit, employee);
             String form =
-                    "vendor=Test&category="
+                    "draftVersion="
+                            + version
+                            + "&vendor=Test&category="
                             + URLEncoder.encode("办公采购", "UTF-8")
                             + "&invoice=FP202636&purpose=test&amount=";
             post("submit", employee, form + "0", "上传发票");
@@ -130,6 +170,8 @@ public class SpringSmoke {
             String result = client.send(request, HttpResponse.BodyHandlers.ofString()).body();
             if (!result.contains("发票号重复"))
                 throw new AssertionError(result.substring(0, Math.min(180, result.length())));
+            if (draft(employee, "GET", "").contains("DraftShop")) throw new AssertionError("草稿未清理");
+            System.out.println("PASS draft cleanup");
             String info = post("invoice/info", audit, "id=1039", "test.png");
             String fileId =
                     new com.fasterxml.jackson.databind.ObjectMapper()
@@ -156,7 +198,10 @@ public class SpringSmoke {
                     "invoice/review",
                     audit,
                     "id=1039&fileId=" + fileId + "&provider=deepseek",
-                    "确认云端");
+                    "演示模式仅允许本地模型");
+            post("invoice/review", audit, "id=1039&fileId=" + fileId + "&provider=deepseek&consent=true",
+                    "演示模式仅允许本地模型");
+            System.out.println("PASS demo cannot use cloud keys even with consent");
             if ("http://127.0.0.1:19099/v1/chat/completions"
                     .equals(System.getenv("LOCAL_MODEL_URL"))) {
                 // mock 只接收合成测试数据，不访问真实云服务。
@@ -170,22 +215,43 @@ public class SpringSmoke {
                                     new String(
                                             exchange.getRequestBody().readAllBytes(),
                                             java.nio.charset.StandardCharsets.UTF_8);
-                            if (!body.contains("FP202636") || !body.contains("messages"))
+                            if (!(body.contains("FP202636") || body.contains("DEMO-120")) || !body.contains("messages"))
                                 throw new AssertionError();
                             byte[] response =
                                     "{\"choices\":[{\"message\":{\"content\":\"Mock invoice review\"}}]}"
                                             .getBytes();
+                            if (body.contains("\"tools\"")) {
+                                response =
+                                        """
+                                        {"choices":[{"message":{"role":"assistant","tool_calls":[{"id":"call_1","type":"function","function":{"name":"check_expense","arguments":"{}"}}]}}]}
+                                        """
+                                                .getBytes();
+                            } else if (!body.contains("tool_call_id") || !body.contains("5000"))
+                                throw new AssertionError();
                             exchange.sendResponseHeaders(200, response.length);
                             exchange.getResponseBody().write(response);
                             exchange.close();
                         });
                 mock.start();
                 try {
-                    post(
-                            "invoice/review",
-                            audit,
-                            "id=1039&fileId=" + fileId + "&provider=local",
-                            "Mock invoice review");
+                    if (!jsonPost("models/local/test", employee, "{}").contains("仅管理员"))
+                        throw new AssertionError("普通员工可测试模型");
+                    String probe = jsonPost("models/local/test", admin, "{}");
+                    if (!probe.contains("\"toolUsed\":true") || !probe.contains("elapsedMs"))
+                        throw new AssertionError("接口检测未完成");
+                    if (post("invoice/info", admin, "id=1039", "test.png").contains("Mock invoice review"))
+                        throw new AssertionError("测试结果混入审核历史");
+                    System.out.println("PASS admin-only model test with mock HTTP, no business writes");
+                    String advice =
+                            jsonPost(
+                                    "claims/1039/reviews",
+                                    audit,
+                                    new com.fasterxml.jackson.databind.ObjectMapper()
+                                            .writeValueAsString(
+                                                    Map.of("fileId", fileId, "provider", "local")));
+                    if (!advice.contains("Mock invoice review") || !advice.contains("已调用"))
+                        throw new AssertionError(advice);
+                    System.out.println("PASS JSON tool call + response");
                     post("invoice/info", admin, "id=1039", "Mock invoice review");
                 } finally {
                     mock.stop(0);
@@ -204,6 +270,8 @@ public class SpringSmoke {
             post("list", employee, "", "duplicate");
             post("logout", employee, "", "{}");
             post("list", employee, "", "重新登录");
+            post("logout", audit, "", "{}");
+            post("logout", admin, "", "{}");
             ctx.close();
         } catch (Throwable t) {
             t.printStackTrace();

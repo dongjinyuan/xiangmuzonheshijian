@@ -1,6 +1,6 @@
 // selected 当前单号，previewUrl 临时预览地址，切换页面时释放文件内容。
 let selected, previewUrl;
-const platforms = {local:'本地模型', deepseek:'DeepSeek', doubao:'豆包'};
+const platforms = {local:'本地模型', deepseek:'DeepSeek', doubao:'火山方舟', gpt:'OpenAI GPT'};
 function releaseInvoice() {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = null;
