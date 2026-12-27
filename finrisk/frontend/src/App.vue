@@ -245,11 +245,18 @@ async function logout() {
   <template v-else>
     <header>
       <h2>衡信 <span>智能财务风控</span></h2>
-      <div>
-        <router-link class="identity" to="/profile"
-          >{{ d.profile.department }}　{{ d.profile.name }} ·
-          {{ roles[d.role] }}</router-link
-        >　<el-button size="small" plain @click="logout">退出</el-button>
+      <div class="account-actions">
+        <router-link class="identity" to="/profile" :title="[d.profile.department, d.profile.name, roles[d.role]].join(' · ')">
+          <span class="department">{{ d.profile.department }}</span>
+          <span class="account-name">{{ d.profile.name }}</span>
+          <span class="account-role">{{ roles[d.role] }}</span>
+        </router-link>
+        <button type="button" class="sign-out" @click="logout">
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M10 12h11m-5-5 5 5-5 5"/>
+          </svg>
+          退出登录
+        </button>
       </div>
     </header>
     <aside>

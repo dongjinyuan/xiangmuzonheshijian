@@ -1,5 +1,7 @@
 # 衡信 · 智能财务风控系统
 
+[更新报告](更新报告.md) · 每次 Git 发布时同步记录改动、验证结果和部署说明。
+
 IDEA 打开 `G:\xiangmuzonhe\finrisk`，使用 JDK 17 并重新加载 Maven。此目录包含 pom.xml、前端、后端与运行配置。也可以打开上一级目录，只需启动其中一个 Finrisk 实例。
 
 详细操作见 [IDEA操作手册.md](IDEA操作手册.md)，或用浏览器打开 [IDEA操作手册.html](IDEA操作手册.html) 查看目录和打印。第 5 节说明如何测试模型，第 8 节可复测 Redis 与 MySQL。

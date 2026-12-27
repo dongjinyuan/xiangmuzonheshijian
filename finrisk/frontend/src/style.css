@@ -51,7 +51,7 @@ header {
   color: white;
   background: linear-gradient(110deg, #103c72, #1068b3);
 }
-header span {
+header h2 > span {
   font-size: 15px;
   border-left: 1px solid #ffffff66;
   padding-left: 14px;
@@ -220,7 +220,7 @@ pre {
     padding: 12px;
     height: auto;
   }
-  header span {
+  header h2 > span {
     display: none;
   }
   .login form {
@@ -301,8 +301,85 @@ pre {
     padding: 8px 14px 2px;
   }
 }
+/* 将品牌分隔线限定在标题内，避免影响按钮和账号文字。 */
+header {
+  flex-wrap: nowrap;
+}
+header h2,
+.sign-out {
+  flex: none;
+}
+.account-actions,
+.identity,
+.sign-out,
+.shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.account-actions,
 .identity {
+  min-width: 0;
   color: white;
+}
+.account-actions {
+  gap: 18px;
+}
+.identity > span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.department {
+  color: #e2f1ff;
+  margin-right: 6px;
+  max-width: 24vw;
+}
+.account-name {
+  max-width: 22vw;
+  font-weight: 600;
+}
+.account-role {
+  flex: none;
+  font-size: 12px;
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: #ffffff20;
+}
+.identity:hover .account-name {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.sign-out {
+  cursor: pointer;
+  color: white;
+  background: #ffffff12;
+  border: 1px solid #ffffff85;
+  border-radius: 8px;
+  font: inherit;
+  white-space: nowrap;
+  min-height: 36px;
+  padding: 6px 13px;
+}
+.sign-out:hover {
+  background: #ffffff2e;
+}
+.sign-out:active {
+  background: #082c564d;
+}
+header :focus-visible,
+.shortcut:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+@media (max-width: 800px) {
+  .department { display: none; }
+  .account-actions { gap: 10px; }
+}
+@media (max-width: 480px) {
+  .account-role { display: none; }
+  .account-name { max-width: 30vw; }
+  .sign-out { padding: 7px 10px; }
 }
 .record-id {
   display: grid;
@@ -318,19 +395,43 @@ pre {
   overflow-wrap: anywhere;
   user-select: all;
 }
-.welcome {
-  background: linear-gradient(104deg, #fff, #e9f4ff);
-  border-color: #cee2f4;
+/* 欢迎文字单独占一列，操作链接始终参与布局，长文本可自然换行。 */
+.panel.welcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 16px 24px;
+  background: linear-gradient(110deg, #fff, #eaf4ff);
+  border-color: #cfe1f4;
+}
+.welcome small {
+  color: #526d87;
 }
 .welcome h3 {
-  margin: 4px 0 0;
+  margin: 5px 0 0;
+  line-height: 1.55;
+  font-size: 17px;
 }
 .shortcut {
+  justify-self: start;
   font-weight: 600;
-  padding: 9px 16px;
+  min-height: 40px;
+  padding: 8px 15px;
   background: white;
-  border: 1px solid #bed8f3;
-  border-radius: 7px;
+  border: 1px solid #b6d4f2;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px #164c8109;
+}
+.shortcut:hover {
+  background: #f5faff;
+  border-color: #639fdd;
+}
+@media (max-width: 640px) {
+  .panel.welcome {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .welcome h3 { font-size: 16px; }
 }
 @media (max-width: 640px) {
   .pair {

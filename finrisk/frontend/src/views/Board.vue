@@ -62,7 +62,7 @@ function group(key) {
 const categories = computed(() => group("category"));
 </script>
 <template>
-  <section v-if="page === '/'" class="panel row welcome">
+  <section v-if="page === '/'" class="panel welcome">
     <div>
       <small>{{ d.profile.department }} · {{ d.profile.job }}</small>
       <h3>
@@ -91,8 +91,10 @@ const categories = computed(() => group("category"));
           ? "进入审核中心"
           : "查看个人档案"
       }}
-      →</router-link
-    >
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 12h16m-6-6 6 6-6 6"/>
+      </svg>
+    </router-link>
   </section>
   <section class="panel" v-if="route.query.owner">
     当前申请人　{{
